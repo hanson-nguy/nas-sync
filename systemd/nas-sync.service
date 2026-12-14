@@ -8,6 +8,8 @@ Type=simple
 ExecStart=/usr/local/bin/nas-sync
 Restart=on-failure
 RestartSec=30
+# Remembers the last sync result for `nas-sync --status`
+StateDirectory=nas-sync
 # Stay out of the way of interactive work
 Nice=10
 IOSchedulingClass=idle

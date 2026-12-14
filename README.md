@@ -6,7 +6,8 @@ A small systemd daemon that keeps a folder on a NAS an exact mirror of a local f
 - **Full sync every hour** as well, in case an event was missed.
 - **Mirrors deletions**, but anything deleted or overwritten on the NAS is first moved to
   `Projects_old/<timestamp>/` and kept for 30 days, so mistakes can be undone.
-- **Skips the sync while the NAS isn't mounted**, so an unmounted share never fills the local disk.
+- **Mounts the NAS itself** if it's missing (needs an fstab entry: run `setup-mount.sh`), and skips the
+  sync if it still can't, so an unmounted share never fills the local disk.
 - Works on SMB/CIFS shares (uses `rsync -rtl --modify-window=2`).
 
 ## Install
@@ -25,6 +26,17 @@ The installer:
 5. Enables and starts `nas-sync.service`
 
 It runs as root because CIFS mounts are often root-owned.
+
+### Auto-mount the NAS
+
+```bash
+sudo ./setup-mount.sh
+```
+
+Asks for the share, username and password (defaults come from what's mounted now), saves the
+password to `/etc/nas-sync-credentials` (root-only, never in the repo), adds an `/etc/fstab` entry
+with `nofail` so boot never hangs, and test-mounts it. After that the share mounts at boot, and
+nas-sync remounts it whenever it finds it missing.
 
 ## Configure
 
@@ -49,7 +61,12 @@ journalctl -u nas-sync -f        # watch the log
 systemctl status nas-sync        # is it running?
 sudo nas-sync --dry-run          # show what a sync would change
 sudo nas-sync --once             # sync right now
+nas-sync --status                # mounted? daemon running? last successful sync?
+sudo nas-sync --verify           # compare laptop vs NAS right now, list differences
 ```
+
+`--verify` prints `IN SYNC` when every file matches, or the files that differ:
+`>f` = would be copied to the NAS, `*deleting` = only exists on the NAS.
 
 Restore a deleted file: look in `Projects_old/<timestamp>/` on the NAS.
 
@@ -66,7 +83,7 @@ Backups on the NAS are not touched.
 - **"inotifywait stopped unexpectedly"**: too many folders for the inotify limit. Raise
   `fs.inotify.max_user_watches` in `/etc/sysctl.d/90-nas-sync.conf`, or add big generated
   folders to `EXCLUDES`.
-- **"NAS not mounted"**: mount the share (ideally from `/etc/fstab` so it survives reboots).
-  The daemon retries every 5 minutes.
+- **"no /etc/fstab entry"**: run `sudo ./setup-mount.sh`.
+- **"Could not mount"**: the NAS is off or unreachable (Tailscale down?). The daemon retries every 5 minutes.
 - **Every file re-copies on each sync**: the share's timestamps are coarser than 2 s;
   raise `--modify-window` in `nas-sync.sh`.

@@ -35,7 +35,11 @@ sysctl -q -p /etc/sysctl.d/90-nas-sync.conf
 # 5. Service
 install -m 644 systemd/nas-sync.service /etc/systemd/system/nas-sync.service
 systemctl daemon-reload
-systemctl enable --now nas-sync
+systemctl enable nas-sync
+# restart so a re-install picks up the new script (rsync resumes where it left off)
+systemctl restart nas-sync
 
 echo
 echo "nas-sync is running. Watch it with: journalctl -u nas-sync -f"
+findmnt --fstab --mountpoint "$(bash -c 'source /etc/nas-sync.conf; echo "$MOUNT"')" >/dev/null \
+  || echo "Tip: run sudo ./setup-mount.sh so the NAS gets mounted automatically."
