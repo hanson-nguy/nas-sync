@@ -1,0 +1,16 @@
+[Unit]
+Description=Mirror a local folder to a NAS share
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/nas-sync
+Restart=on-failure
+RestartSec=30
+# Stay out of the way of interactive work
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

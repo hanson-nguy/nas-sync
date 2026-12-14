@@ -1,0 +1,30 @@
+# nas-sync configuration. install.sh copies this to /etc/nas-sync.conf.
+# Edit /etc/nas-sync.conf, then: sudo systemctl restart nas-sync
+
+# Local folder to mirror
+SRC="/home/YOUR_USER/Projects"
+
+# NAS mount point. Sync is skipped while it is not mounted,
+# so an unmounted share never fills the local disk.
+MOUNT="/mnt/pi-share"
+
+# Mirror destination on the NAS
+DEST="/mnt/pi-share/home_backup/Projects"
+
+# Files deleted or overwritten on the NAS are moved here (one folder per sync)
+# and kept for RETENTION_DAYS. Set OLD_ROOT="" to keep nothing.
+OLD_ROOT="/mnt/pi-share/home_backup/Projects_old"
+RETENTION_DAYS=30
+
+# Timing (seconds)
+DEBOUNCE=30               # wait for this much quiet after a change before syncing
+MAX_DELAY=300             # but never wait longer than this while changes keep coming
+FULL_SYNC_INTERVAL=3600   # full sync this often regardless
+RETRY_INTERVAL=300        # retry this soon after a failure (NAS offline)
+
+# rsync exclude patterns (empty = copy everything)
+EXCLUDES=(
+    # 'node_modules/'
+    # '.venv/'
+    # '__pycache__/'
+)
